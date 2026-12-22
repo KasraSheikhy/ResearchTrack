@@ -15,15 +15,15 @@ Open [localhost:8000](http://localhost:8000), choose a username and a password o
 
 ## Navigate the home screen
 
-Hover over a section or focus it with Tab to preview its details in the center. Select a curved segment, its round icon, or its label. On the home screen, the number keys 1–4 also open the matching sections. The wheel slides diagonally, keeping the selected segment facing the page. Calendar moves to the lower right, Tasks to the lower left, Applications to the upper right and WorkRooms to the upper left. Click the numbered corner or **ResearchTrack** to return home. Keyboard users can press Tab to move between controls and Enter to activate them. The interface follows your system’s reduced-motion preference.
+Hover over a section or focus it with Tab to preview its details in the center. Select a curved segment, its round icon, or its label. On the home screen, press **1** for Calendar, **2** for Tasks, **3** for Applications or **4** for WorkRooms. The wheel slides diagonally, keeping the selected segment facing the page. Calendar moves to the lower right, Tasks to the lower left, Applications to the upper right and WorkRooms to the upper left. Click the corner arrow or **ResearchTrack** to return home. Keyboard users can press Tab to move between controls and Enter to activate them. The interface follows your system’s reduced-motion preference.
 
 | Position | Destination | What to do |
 | --- | --- | --- |
 | Center | Status & progress | See your submission percentage. Open the circle for upcoming deadlines, tasks and the application pipeline. |
-| 1 · Upper left | Calendar | See application deadlines, follow-ups, tasks and events together. Add an event to a room or choose General. |
-| 2 · Upper right | Tasks | Filter open and completed work, edit due dates and check off tasks. |
-| 3 · Lower left | Applications | Track programs, update application status, open a WorkRoom or select Contacts. The three links under this segment open Discover, Fit Advisor and Source updates. |
-| 4 · Lower right | WorkRooms | Reopen a workspace for a program or contact. |
+| Upper left | Calendar | See application deadlines, follow-ups, tasks and events together. Add an event to a room or choose General. |
+| Upper right | Tasks | Filter open and completed work, edit due dates and check off tasks. |
+| Lower left | Applications | Track programs, update application status, open a WorkRoom or select Contacts. The three links under this segment open Discover, Fit Advisor and Source updates. |
+| Lower right | WorkRooms | Reopen a workspace for a program or contact. |
 | Top circle | Settings | Save a display name, institution and interests. Choose Workspace data for backups or Source feed for updates. Use the bottom tab to return home. |
 | Bottom circle | AI Agent | Open Chats, select a conversation or start a new one. The curved top tab and Escape close the agent. |
 

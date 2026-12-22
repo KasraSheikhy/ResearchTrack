@@ -137,7 +137,7 @@
       ${sections.map(([key,name,path],i)=>`
         <button class="sector s${i}" data-view="${key}" aria-label="${name}" aria-keyshortcuts="${i+1}" aria-describedby="detail-${key}">
           <svg class="arc" viewBox="0 0 540 540" aria-hidden="true"><path d="${segment}"/></svg>
-          <span class="medal">${icon(path)}<small>${i+1}</small></span>
+          <span class="medal">${icon(path)}</span>
           <span class="sector-label"><strong>${name}</strong><span id="detail-${key}"></span></span>
           <span class="preview" id="preview-${key}" aria-hidden="true"></span>
         </button>`).join('')}
@@ -150,6 +150,7 @@
       <nav class="satellites" aria-label="Application tools">${links(applicationLinks.slice(1,4),true)}</nav>
     </div>`;
     $('#today').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    $('#corner').innerHTML = icon('M20 12H4m7-7-7 7 7 7');
     $('#agent-launch').innerHTML = spark + ' AI Agent';
   }
 
@@ -201,8 +202,6 @@
     document.body.dataset.screen = view;
     orbit.dataset.section = section;
     $('#corner').hidden = home || view==='settings';
-    const number = sections.findIndex(([key])=>key===section)+1;
-    $('#corner').innerHTML = icon('M20 12H4m7-7-7 7 7 7') + (number ? '<b>' + number + '</b>' : '');
     const nav = $('#section-links');
     const sub = applications ? applicationLinks : section==='rooms' ? [['rooms','WorkRooms'],['contacts','Contacts']] : [];
     nav.innerHTML = home ? '' : links(sub) + (view==='settings' ? '' : `<button class="profile-link" data-go="settings">${userIcon} Settings</button>`);

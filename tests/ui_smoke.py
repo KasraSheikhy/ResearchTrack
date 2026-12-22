@@ -55,6 +55,8 @@ def run():
 
         load(page, assembled())
         assert page.locator('.sector').count() == 4
+        assert page.locator('.sector .medal svg').count() == 4
+        assert all(not text.strip() for text in page.locator('.sector .medal').all_text_contents())
         page.locator('.sector[data-view="tasks"] .sector-label').hover()
         page.wait_for_function("getComputedStyle(document.querySelector('#preview-tasks')).opacity === '1'")
         assert page.locator('#preview-tasks strong').inner_text()
@@ -64,6 +66,8 @@ def run():
         for key, section in enumerate(['calendar', 'tasks', 'applications', 'rooms'], start=1):
             page.keyboard.press(str(key))
             assert page.locator('body').get_attribute('data-screen') == section
+            assert page.locator('#corner svg').count() == 1
+            assert not page.locator('#corner').text_content().strip()
             home(page)
         page.locator('.south').click()
         page.locator('[name="prompt"]').press('2')

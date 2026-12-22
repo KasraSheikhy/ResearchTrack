@@ -99,10 +99,6 @@ body[data-screen=overview] { background:
   transition:transform .32s var(--ease),box-shadow .32s;
 }
 .medal svg,.pole svg { width:46%; }
-.medal small {
-  position:absolute; right:-3%; bottom:-3%; width:35%; aspect-ratio:1; background:var(--ink); border-radius:50%;
-  display:grid; place-items:center; color:var(--mist); font-size:clamp(10px,.021em,14px); font-weight:650;
-}
 .sector-label {
   top:var(--y); translate:0 -50%; text-align:left; display:grid; gap:5px;
   font-size:clamp(14px,.027em,17px); color:var(--muted); white-space:nowrap;
@@ -181,9 +177,6 @@ body[data-screen=overview] { background:
 #orbit[data-section=calendar] + #corner { left:auto; right:0; rotate:-90deg; }
 #orbit[data-section=applications] + #corner { inset:0 0 auto auto; rotate:180deg; }
 #orbit[data-section=rooms] + #corner { inset:0 auto auto 0; rotate:90deg; }
-#orbit[data-section=calendar] + #corner b { rotate:90deg; }
-#orbit[data-section=applications] + #corner b { rotate:180deg; }
-#orbit[data-section=rooms] + #corner b { rotate:-90deg; }
 .body-frame:has(#orbit[data-section=applications]) .mast { padding-right:var(--corner-size); }
 .body-frame:has(#orbit[data-section=rooms]) .mast { padding-left:var(--corner-size); }
 .body-frame:has(#orbit:is([data-section=applications],[data-section=rooms])) #section-links {
@@ -213,7 +206,6 @@ body[data-screen=overview] { background:
 [data-screen=settings] #orbit { opacity:0; }
 .login { max-width:min(90vw,410px); margin:15svh auto; padding:36px; border-radius:30px; }
 .login input { margin-top:5px; }
-#corner b { position:absolute; left:36%; bottom:36%; border-radius:50%; width:26%; aspect-ratio:1; display:grid; place-items:center; background:var(--panel); font-size:12px; }
 [data-screen=applications] :is(th,td) { padding:12px; }
 [data-screen=applications] td:first-child { min-width:210px; white-space:normal; overflow-wrap:anywhere; }
 [data-screen=applications] td:nth-child(4) { white-space:normal; max-width:12rem; overflow-wrap:anywhere; }
