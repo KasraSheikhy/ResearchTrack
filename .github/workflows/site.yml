@@ -79,7 +79,7 @@ jobs:
       - name: Stage public files
         run: |
           mkdir -p dist/data
-          cp index.html app.js advisor.js styles.css .nojekyll dist/
+          cp index.html app.js advisor.js workrooms.js google.js styles.css workrooms.css .nojekyll dist/
           cp data/opportunities.json data/opportunities.js data/changes.json dist/data/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

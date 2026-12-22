@@ -1,7 +1,11 @@
 # Security and privacy
 
-ResearchTrack's public starter version stores application data only in the browser's
-`localStorage`. It does not have accounts, remote backups or an application API.
+Static mode uses browser localStorage. Account mode uses a loopback server,
+an HttpOnly session cookie, and a separate SQLite workspace per account.
+Protect the account database and JSON exports as private documents. Only
+passphrase-protected note bodies are individually encrypted. Google and AI
+integrations transmit selected prompts, file links or confirmed email content
+when invoked.
 
 - The public opportunity feed contains program metadata only, and is deployed as static JSON.
 - Never commit personal backup JSON or applicant email addresses into the public repository.
