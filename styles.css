@@ -57,8 +57,11 @@ footer { padding:20px 130px; text-align:center; }
 .profile-link { margin-left:auto; gap:6px; }
 body[data-screen=overview] { background:radial-gradient(ellipse at center,#f8fbfa 0,transparent 65%),var(--mist); }
 [data-screen=overview] :is(#section-links,#crumb,footer,#agent-launch,#content) { display:none; }
-#orbit {
+.body-frame {
   --size:min(50vw,72svh,660px);
+  --corner-size:calc(var(--size) * .18);
+}
+#orbit {
   position:fixed; z-index:1; width:var(--size); aspect-ratio:1; left:50%; top:52%;
   transform:translate(-50%,-50%); transition:left .72s var(--ease),top .72s var(--ease),transform .72s var(--ease),opacity .35s;
   pointer-events:none;
@@ -125,17 +128,40 @@ body[data-screen=overview] { background:radial-gradient(ellipse at center,#f8fbf
 .satellites button:hover { text-decoration:underline; color:var(--ink); }
 #update-count { margin-left:5px; background:var(--sage); padding:1px 6px; border-radius:20px; }
 .wheel>* { transition:opacity .3s,transform .6s var(--ease); }
-body:not([data-screen=overview]) #orbit { left:0; top:100%; transform:translate(-50%,-50%) scale(.36); }
+/* Keep each segment facing inward as the wheel moves to the opposite corner. */
+#orbit[inert] { left:0; top:100%; transform:translate(-50%,-50%) scale(.36); }
+#orbit[inert]:is([data-section=calendar],[data-section=applications]) { left:100%; }
+#orbit[inert]:is([data-section=applications],[data-section=rooms]) { top:0; }
 #orbit[inert] .wheel>*:not(.progress-core), #orbit[inert] .progress-core>* { opacity:0; }
 #orbit[inert] .wheel * { pointer-events:none; }
-#orbit[inert] .sector .leader { display:none; }
-#orbit[inert][data-section=calendar] .s0 { opacity:1; transform:rotate(90deg); }
-#orbit[inert][data-section=tasks] .s1 { opacity:1; }
-#orbit[inert][data-section=applications] .s2 { opacity:1; transform:rotate(-180deg); }
-#orbit[inert][data-section=rooms] .s3 { opacity:1; transform:rotate(-90deg); }
-#orbit[inert] .medal { display:none; }
-#corner { position:fixed; bottom:0; left:0; z-index:3; width:clamp(62px,min(9vw,13svh),120px); aspect-ratio:1; background:none; border:0; border-radius:0 100% 0 0; }
-#corner svg { width:28%; position:absolute; bottom:14%; left:14%; color:var(--mist); }
+#orbit[inert] :is(.leader,.medal) { display:none; }
+#orbit[inert][data-section=calendar] .s0,
+#orbit[inert][data-section=tasks] .s1,
+#orbit[inert][data-section=applications] .s2,
+#orbit[inert][data-section=rooms] .s3 { opacity:1; }
+#corner {
+  position:fixed; bottom:0; left:0; z-index:3; width:var(--corner-size); aspect-ratio:1;
+  background:none; border:0; padding:0; clip-path:circle(94% at 0 100%);
+  animation:show-corner .2s .48s both;
+}
+@keyframes show-corner { from { opacity:0; } to { opacity:1; } }
+#corner svg { width:28%; position:absolute; bottom:14%; left:14%; color:var(--mist); rotate:135deg; }
+#corner:focus-visible svg { outline:2px solid currentColor; }
+#orbit[data-section=calendar] + #corner { left:auto; right:0; rotate:-90deg; }
+#orbit[data-section=applications] + #corner { inset:0 0 auto auto; rotate:180deg; }
+#orbit[data-section=rooms] + #corner { inset:0 auto auto 0; rotate:90deg; }
+#orbit[data-section=calendar] + #corner b { rotate:90deg; }
+#orbit[data-section=applications] + #corner b { rotate:180deg; }
+#orbit[data-section=rooms] + #corner b { rotate:-90deg; }
+.body-frame:has(#orbit[data-section=applications]) .mast { padding-right:var(--corner-size); }
+.body-frame:has(#orbit[data-section=rooms]) .mast { padding-left:var(--corner-size); }
+.body-frame:has(#orbit:is([data-section=applications],[data-section=rooms])) #section-links {
+  padding-inline:calc(var(--corner-size) * .3);
+}
+[data-screen=calendar] #agent-launch { left:16px; right:auto; }
+@media(max-width:520px) {
+  .body-frame:has(#orbit:is([data-section=applications],[data-section=rooms])) .mast { flex-wrap:wrap; }
+}
 #content:not(:empty) { animation:enter .46s var(--ease); }
 @keyframes enter { from { opacity:0; transform:translateY(18px); } }
 @keyframes rise { from { opacity:0; transform:translateY(65%); } }
@@ -176,7 +202,8 @@ body:not([data-screen=overview]) #orbit { left:0; top:100%; transform:translate(
   #crumb { padding-left:10px; }
 }
 @media (max-width:760px) {
-  #orbit { --size:min(87vw,51svh,460px); top:47%; }
+  .body-frame { --size:min(87vw,51svh,460px); }
+  #orbit { top:47%; }
   .leader { top:auto; translate:0; }
   .s0 .leader,.s2 .leader { right:auto; left:0; text-align:left; }
   .s1 .leader,.s3 .leader { left:auto; right:0; text-align:right; }
@@ -200,17 +227,18 @@ body:not([data-screen=overview]) #orbit { left:0; top:100%; transform:translate(
   .pref-page .panel-head { flex-wrap:wrap; }
   footer { padding:40px 75px; }
   .content { padding:20px 4vw 95px; }
-  #corner { width:calc(min(87vw,51svh,460px)*.18); }
 }
 @media(max-height:560px) {
-  #orbit { --size:min(48vw,65svh); top:55%; }
+  .body-frame { --size:min(48vw,65svh); }
+  #orbit { top:55%; }
   .mast { padding:9px 3vw; }
   .progress-core span { font-size:10px; }
   .satellites { font-size:12px; }
   .satellites button { padding:1px; }
 }
 @media(max-height:560px) and (max-width:760px) {
-  #orbit { --size:min(75vw,53svh); top:48%; }
+  .body-frame { --size:min(75vw,53svh); }
+  #orbit { top:48%; }
   .satellites { top:121%; }
   .leader span { display:none; }
   .leader strong { font-size:14px; }
