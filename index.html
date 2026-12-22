@@ -7,6 +7,7 @@
   <meta name="description" content="ResearchTrack — the open-source research application workspace." />
   <title>ResearchTrack — Research applications, organized.</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="workrooms.css" />
 </head>
 <body>
 <div id="app" class="shell">
@@ -20,6 +21,7 @@
       <button data-view="updates" class="nav-item"><span class="nav-icon">◈</span> Source updates <span class="nav-count" id="update-count">0</span></button>
       <button data-view="applications" class="nav-item"><span class="nav-icon">▤</span> Applications</button>
       <button data-view="contacts" class="nav-item"><span class="nav-icon">♧</span> Contacts</button>
+      <button data-view="rooms" class="nav-item" aria-label="WorkRooms"><span class="nav-icon">▣</span> WorkRooms</button>
       <button data-view="tasks" class="nav-item"><span class="nav-icon">☑</span> Tasks</button>
       <button data-view="calendar" class="nav-item"><span class="nav-icon">▦</span> Calendar</button>
     </nav>
@@ -38,8 +40,32 @@
 <section id="drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-label="Edit application" tabindex="-1"></section>
 <div id="toast" class="toast hidden" role="status"></div>
 <input type="file" id="import-file" accept="application/json,.json" hidden />
+<button id="agent-launch" class="btn btn-accent" data-room-action="agent" aria-label="Open AI Agent"><span aria-hidden="true">✧</span> <span>AI Agent</span></button>
+<dialog id="research-agent" class="panel" aria-labelledby="agent-title">
+  <div class="panel-head"><div><h2 id="agent-title">AI Agent</h2><small class="text-muted" data-agent-context></small></div><button type="button" class="btn btn-small" data-room-action="close-agent">Close</button></div>
+  <form class="panel-body stack" data-room-form="agent">
+    <label class="form-field">Agent webhook URL<input class="input" name="endpoint" type="url" placeholder="https://"></label>
+    <label class="form-field">Prompt<textarea class="textarea" name="prompt" dir="auto" maxlength="12000"></textarea></label>
+    <p class="medium text-muted">The webhook receives the prompt you enter. Review it before sending.</p>
+    <button class="btn btn-accent" type="submit">Send prompt</button>
+    <div class="agent-reply" role="status" dir="auto"></div>
+    <details><summary>Google connection settings</summary>
+    <label class="form-field">OAuth web client ID<input name="googleClient" class="input"></label>
+    <label class="form-field">Picker API key<input name="pickerKey" class="input"></label>
+    <label class="form-field">Cloud project number<input name="projectNumber" class="input"></label></details>
+    <button type="button" class="btn" data-room-action="drive">Select Drive file link</button>
+    <h3>Email draft</h3>
+    <label class="form-field">Recipient<input class="input" name="recipient" type="email"></label>
+    <label class="form-field">Subject<input class="input" name="subject" dir="auto"></label>
+    <label class="form-field">Message<textarea class="textarea" name="message" dir="auto"></textarea></label>
+    <button type="button" class="btn" data-room-action="email-draft">Review and open in email app</button>
+    <button type="button" class="btn" data-room-action="gmail">Review and send with Gmail</button>
+  </form>
+</dialog>
 <script src="data/opportunities.js"></script>
 <script src="advisor.js"></script>
+<script src="google.js"></script>
+<script src="workrooms.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -19,6 +19,7 @@ def assembled(mock_feed=None):
                       '<style>' + (ROOT / 'styles.css').read_text(encoding='utf-8') + '</style>')
     doc = doc.replace('<script src="data/opportunities.js"></script>',
                       '<script>' + (ROOT / 'data/opportunities.js').read_text(encoding='utf-8') + '</script>')
+    doc = doc.replace('<script src="workrooms.js"></script>', '<script>' + (ROOT / 'workrooms.js').read_text() + '</script>')
     code = (ROOT / 'advisor.js').read_text(encoding='utf-8') + '\n' + (ROOT / 'app.js').read_text(encoding='utf-8')
     if mock_feed:
         history = [{'id':'epfl-e3', 'field':'deadline', 'old':'2026-11-01',
