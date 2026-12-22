@@ -122,18 +122,28 @@
 
   function buildOrbit() {
     // A single curved segment mirrored across the two axes of the drawing.
-    const segment = 'M46 199 Q39 196 42 188 A228 228 0 0 1 188 42 Q196 39 199 46 L224 112 Q227 121 218 124 A140 140 0 0 0 124 218 Q121 227 112 224 Z';
+    const segment = 'M51 212 Q33 207 40 188 A244 244 0 0 1 188 40 Q207 33 212 51 L231 114 Q235 129 220 135 A144 144 0 0 0 135 220 Q129 235 114 231 Z';
     $('#orbit').innerHTML = `<div class="wheel">
-      <div class="guides"></div>
+      <svg class="wheel-paints" width="0" height="0" aria-hidden="true">
+        <defs>
+          <linearGradient id="sage-arc" x2="1" y2="1">
+            <stop stop-color="#c4dfd0"/><stop offset="1" stop-color="#a9cdb8"/>
+          </linearGradient>
+          <linearGradient id="jade-arc" x2="1" y2="1">
+            <stop stop-color="#52a391"/><stop offset="1" stop-color="#317c6e"/>
+          </linearGradient>
+        </defs>
+      </svg>
       ${sections.map(([key,name,path],i)=>`
-        <button class="sector s${i}" data-view="${key}" aria-label="${name}">
+        <button class="sector s${i}" data-view="${key}" aria-label="${name}" aria-keyshortcuts="${i+1}" aria-describedby="detail-${key}">
           <svg class="arc" viewBox="0 0 540 540" aria-hidden="true"><path d="${segment}"/></svg>
           <span class="medal">${icon(path)}<small>${i+1}</small></span>
-          <span class="leader"><strong>${name}</strong><span id="detail-${key}"></span></span>
+          <span class="sector-label"><strong>${name}</strong><span id="detail-${key}"></span></span>
+          <span class="preview" id="preview-${key}" aria-hidden="true"></span>
         </button>`).join('')}
       <button class="progress-core" data-go="progress">
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="progress-line" cx="50" cy="50" r="46" pathLength="100"/></svg>
-        <span>Status &amp; progress</span><strong id="percent"></strong><span id="submitted"></span>
+        <span class="summary"><span>Status &amp; progress</span><strong id="percent"></strong><span><span id="submitted"></span> submitted</span></span>
       </button>
       <button class="pole north" data-view="settings" aria-label="Profile and settings">${userIcon}<span>Settings</span></button>
       <button class="pole south" data-room-action="agent">${spark}<span>AI Agent</span></button>
@@ -141,6 +151,34 @@
     </div>`;
     $('#today').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
     $('#agent-launch').innerHTML = spark + ' AI Agent';
+  }
+
+  function showSectionSummaries() {
+    const deadlines = state.applications
+      .map(application => ({date:displayDeadline(application), name:appName(application)}))
+      .filter(item => item.date && daysUntil(item.date) >= 0)
+      .sort((a,b) => a.date.localeCompare(b.date));
+    const next = deadlines[0];
+    const open = state.tasks.filter(task => !task.done);
+    const due = open.filter(task => Number.isFinite(daysUntil(task.due))).sort((a,b) => a.due.localeCompare(b.due))[0];
+    const preparing = state.applications.filter(app => app.status === 'Preparing').length;
+    const researching = state.applications.filter(app => app.status === 'Researching').length;
+    const spaces = Array.isArray(state.rooms) ? state.rooms : [];
+    const labs = spaces.filter(room => room?.mode === 'lab').length;
+
+    function summary(key, detail, heading, value, caption) {
+      $('#detail-' + key).textContent = detail;
+      $('#preview-' + key).innerHTML = `<span>${esc(heading)}</span>
+        <strong>${esc(value)}</strong><span dir="auto">${esc(caption)}</span>`;
+    }
+    summary('calendar', next ? 'Deadline · ' + shortDate(next.date) : 'No deadlines',
+      'Next deadline', next ? shortDate(next.date) : 'None', next?.name || 'No deadlines scheduled');
+    summary('tasks', open.length + ' open', due && daysUntil(due.due) < 0 ? 'Past due' : 'Next task',
+      due ? shortDate(due.due) : open.length ? 'Undated' : 'Done', due?.title || open[0]?.title || 'All tasks complete');
+    summary('applications', state.applications.length + ' tracked', 'In progress',
+      preparing + researching, researching + ' researching · ' + preparing + ' preparing');
+    summary('rooms', spaces.length ? spaces.length + (spaces.length === 1 ? ' space' : ' spaces') : 'No spaces yet',
+      'WorkLabs', labs, spaces.length ? (spaces.length - labs) + ' WorkRooms' : 'Start from an application or contact');
   }
 
   function updateOrbit() {
@@ -152,14 +190,10 @@
     const count = state.applications.filter(a=>['Applied','Interview','Offer','Accepted','Rejected'].includes(a.status)).length;
     const percent = total ? Math.round(count/total*100) : 0;
     $('#percent').textContent = percent + '%';
-    $('#submitted').textContent = count + ' of ' + total + ' submitted';
+    $('#submitted').textContent = count + ' of ' + total;
     $('#progress-line').style.strokeDasharray = percent + ' 100';
-    const pending = state.tasks.filter(t=>!t.done).length;
-    const deadlines = state.applications.filter(a=>{const d=daysUntil(displayDeadline(a));return d!==null && d>=0 && d<=30;}).length;
-    $('#detail-calendar').textContent = deadlines + ' due in 30 days';
-    $('#detail-tasks').textContent = pending + ' open';
-    $('#detail-applications').textContent = total + ' tracked';
-    $('#detail-rooms').textContent = (state.rooms?.length || 0) + ' spaces';
+    $('#progress-line').style.opacity = percent ? 1 : 0;
+    if (home) showSectionSummaries();
     const orbit = $('#orbit');
     if (!home && orbit.contains(document.activeElement)) document.activeElement.blur();
     orbit.inert = !home;
@@ -471,7 +505,12 @@
     if(e.target.id==='search'){query=e.target.value;const start=e.target.selectionStart;render();const input=$('#search');if(input){input.focus();input.setSelectionRange(start,start);}}});
   $('#quick-add').addEventListener('click',()=>openDrawer('application'));
   $('#drawer-backdrop').addEventListener('click',closeDrawer);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawerType)closeDrawer();});
+  document.addEventListener('keydown', event=>{
+    if (event.key==='Escape' && drawerType) closeDrawer();
+    if (view!=='overview' || drawerType || $('#research-agent').open || event.defaultPrevented ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+    if (/^[1-4]$/.test(event.key)) navigate(sections[Number(event.key)-1][0]);
+  });
   $('#import-file').addEventListener('change',async e=>{if(e.target.files?.[0])await importJSON(e.target.files[0]);e.target.value='';});
   render();
   refreshFeed(true);

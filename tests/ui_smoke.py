@@ -55,7 +55,19 @@ def run():
 
         load(page, assembled())
         assert page.locator('.sector').count() == 4
+        page.locator('.sector[data-view="tasks"] .sector-label').hover()
+        page.wait_for_function("getComputedStyle(document.querySelector('#preview-tasks')).opacity === '1'")
+        assert page.locator('#preview-tasks strong').inner_text()
+        page.locator('#quick-add').focus()
+        page.keyboard.press('Tab')
+        page.wait_for_function("getComputedStyle(document.querySelector('#preview-calendar')).opacity === '1'")
+        for key, section in enumerate(['calendar', 'tasks', 'applications', 'rooms'], start=1):
+            page.keyboard.press(str(key))
+            assert page.locator('body').get_attribute('data-screen') == section
+            home(page)
         page.locator('.south').click()
+        page.locator('[name="prompt"]').press('2')
+        assert page.locator('body').get_attribute('data-screen') == 'overview'
         page.locator('#new-chat').click()
         assert page.locator('#chat-list button').count() == 2
         page.get_by_role('button', name='Close AI Agent').click()

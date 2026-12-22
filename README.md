@@ -15,7 +15,7 @@ Open [localhost:8000](http://localhost:8000), choose a username and a password o
 
 ## Navigate the home screen
 
-Select a curved segment, its round icon, or its label. The wheel slides diagonally, keeping the selected segment facing the page. Calendar moves to the lower right, Tasks to the lower left, Applications to the upper right and WorkRooms to the upper left. Click the numbered corner or **ResearchTrack** to return home. Keyboard users can press Tab to move between controls and Enter to activate them. The interface follows your system’s reduced-motion preference.
+Hover over a section or focus it with Tab to preview its details in the center. Select a curved segment, its round icon, or its label. On the home screen, the number keys 1–4 also open the matching sections. The wheel slides diagonally, keeping the selected segment facing the page. Calendar moves to the lower right, Tasks to the lower left, Applications to the upper right and WorkRooms to the upper left. Click the numbered corner or **ResearchTrack** to return home. Keyboard users can press Tab to move between controls and Enter to activate them. The interface follows your system’s reduced-motion preference.
 
 | Position | Destination | What to do |
 | --- | --- | --- |
