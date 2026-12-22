@@ -1,5 +1,6 @@
 """Optional local account server. Set RESEARCHTRACK_DATA to relocate account data."""
 from contextlib import closing
+import html as markup
 import hashlib
 import hmac
 import json
@@ -17,9 +18,9 @@ DATA = Path(os.getenv("RESEARCHTRACK_DATA", Path.home() / ".researchtrack"))
 ASSETS = {"index.html", "app.js", "advisor.js", "workrooms.js", "google.js", "styles.css",
           "workrooms.css", "data/opportunities.js", "data/opportunities.json", "data/changes.json"}
 LOGIN = """<!doctype html><meta name="viewport" content="width=device-width"><title>ResearchTrack account</title>
-<link rel="stylesheet" href="/styles.css"><main class="panel panel-body" style="max-width:28rem;margin:10vh auto">
-<h1>ResearchTrack</h1><form class="stack" method="post"><label>Username<input class="input" name="user" required maxlength="80"></label>
-<label>Password<input class="input" type="password" name="password" required></label>
+<link rel="stylesheet" href="/styles.css"><main class="panel panel-body login">
+<span class="emblem"></span><h1>ResearchTrack</h1><form class="stack" method="post"><label>Username<input class="input" name="user" required maxlength="80"></label>
+<label>Password<input class="input" type="password" name="password" minlength="10" placeholder="At least 10 characters" required></label>
 <button class="btn btn-accent" formaction="/login">Sign in</button><button class="btn" formaction="/register">Create account</button></form></main>"""
 
 
@@ -55,8 +56,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, LOGIN.encode(), "text/html") if not route else self.reply(401)
             if route in ("", "index.html"):
                 html = (ROOT / "index.html").read_text().replace('<html lang="en">','<html lang="en" data-account="true">')
-                html = html.replace("Your private application data stays in your browser", "Account workspace").replace("browser localStorage", "account storage")
-                html = html.replace('<div class="side-foot">','<form method="post" action="/logout"><button class="btn">Sign out</button></form><div class="side-foot">')
+                html = html.replace('data-account="true"', f'data-account="true" data-user="{markup.escape(user[0], quote=True)}"')
                 return self.reply(200, html.encode(), "text/html")
             if route == "workspace":
                 body, revision = db.execute("SELECT workspace,hex(salt)||'.'||revision FROM users WHERE name=?", user).fetchone()

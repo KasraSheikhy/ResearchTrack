@@ -418,18 +418,65 @@
     let newsItems = [];
     let newsStatus = '';
 
+    // Keep drafts and conversations in this tab, scoped to their originating room.
+    const threads = new Map();
+    const dialog = document.querySelector('#research-agent');
+    const composer = dialog.querySelector('form');
+    let currentChat;
+    let context;
+    function showChat(chat) {
+      currentChat = chat;
+      for (const name of ['recipient','subject','message','prompt']) {
+        composer.elements[name].value = chat[name] || '';
+      }
+      dialog.querySelector('#mail').open = Boolean(chat.subject || chat.message);
+      dialog.querySelector('#connection').open = !agentEndpoint;
+      dialog.querySelector('[role=status]').replaceChildren();
+      const history = dialog.querySelector('#chat-list');
+      history.replaceChildren();
+      for (const thread of threads.get(context)) {
+        const item = document.createElement('button');
+        item.textContent = thread.messages[0]?.slice(0,42) || thread.prompt?.slice(0,42) || 'New conversation';
+        item.setAttribute('aria-current',String(thread===chat));
+        item.onclick = () => showChat(thread);
+        history.append(item);
+      }
+      const transcript = dialog.querySelector('#transcript');
+      transcript.replaceChildren();
+      chat.messages.forEach((message,index)=>{
+        const bubble = document.createElement('p');
+        bubble.dir = 'auto';
+        bubble.textContent = message;
+        bubble.setAttribute('aria-label',index%2 ? 'AI Agent' : 'You');
+        transcript.append(bubble);
+      });
+      const body = dialog.querySelector('.chat-body');
+      body.scrollTop = body.scrollHeight;
+    }
+    function newChat() {
+      const chat = {messages:[],recipient:owner(context)?.email || ''};
+      threads.get(context).unshift(chat);
+      showChat(chat);
+    }
+    dialog.querySelector('#new-chat').onclick = newChat;
+    composer.addEventListener('input',event=>{
+      const name = event.target.name;
+      if (['recipient','subject','message','prompt'].includes(name)) currentChat[name] = event.target.value;
+    });
     function agent() {
-      const dialog = document.querySelector('#research-agent');
-      dialog.querySelector('[name=endpoint]').value = agentEndpoint;
-      const room = host.view() === 'workroom' && owner(activeKey);
-      const email = dialog.querySelector('[name=recipient]');
-      email.value = room?.email || '';
-      dialog.querySelector('[data-agent-context]').textContent = room ? label(activeKey) : 'General workspace';
-      dialog.querySelector('[name=prompt]').value = host.view() === 'opportunities' && discoverTab === 'people' ? 'Find faculty and lab students matching ' + personQuery + '. Include institution, role, and official profile links.' : '';
-      dialog.querySelector('[name=subject]').value = '';
-      dialog.querySelector('[name=message]').value = '';
-      dialog.querySelector('[role=status]').textContent = '';
-      if (!dialog.open) dialog.showModal();
+      context = host.view() === 'workroom' ? activeKey : '';
+      if (!threads.has(context)) threads.set(context,[]);
+      const chats = threads.get(context);
+      dialog.querySelector('[data-agent-context]').textContent = context ? label(context) : 'General workspace';
+      const people = host.view() === 'opportunities' && discoverTab === 'people';
+      if (people || !chats.length) newChat();
+      else showChat(chats.includes(currentChat) ? currentChat : chats[0]);
+      if (people) {
+        const query = document.querySelector('[data-room-form="people"] input').value.trim();
+        currentChat.prompt = 'Find faculty and lab students matching ' + query + '. Include institution, role, and official profile links.';
+        composer.elements.prompt.value = currentChat.prompt;
+      }
+      dialog.showModal();
     }
 
     function endpointUrl(value) {
@@ -443,8 +490,15 @@
       const status = form.querySelector('[role=status]');
       const values = new FormData(form);
       const submit = form.querySelector('button[type=submit]');
+      const chat = currentChat;
+      const key = context;
       submit.disabled = true;
       try {
+        if (!values.get('endpoint')) {
+          dialog.querySelector('#connection').open = true;
+          composer.elements.endpoint.focus();
+          throw Error('Enter your agent webhook URL to send a prompt.');
+        }
         const url = endpointUrl(values.get('endpoint'));
         agentEndpoint = url.href;
         const text = String(values.get('prompt')).trim();
@@ -457,7 +511,14 @@
         const reply = await response.json();
         const output = reply?.reply;
         if (typeof output !== 'string') throw Error('The agent must return JSON with a reply string.');
-        status.textContent = output.slice(0, 30000);
+        chat.messages.push(text,output.slice(0,30000));
+        if (chat.prompt === text || chat.prompt?.trim() === text) chat.prompt = '';
+        if (typeof reply.draft?.subject === 'string' && typeof reply.draft?.body === 'string') {
+          chat.subject = reply.draft.subject;
+          chat.message = reply.draft.body;
+        }
+        if (currentChat !== chat) return;
+        showChat(chat);
         const proposal = reply.action;
         if (proposal && ['task','event','contact'].includes(proposal.type) && typeof proposal.title === 'string' && proposal.title.trim()) {
           const title = proposal.title.trim().slice(0,200);
@@ -467,7 +528,7 @@
             apply.type = 'button';
             apply.className = 'btn';
             apply.textContent = 'Add ' + proposal.type + ': ' + title + (date ? ' · ' + date : '');
-            const key = host.view() === 'workroom' ? activeKey : '';
+
             apply.onclick = () => {
               const state = host.state();
               let fields;
@@ -479,12 +540,8 @@
             status.append(document.createElement('br'),apply);
           }
         }
-        if (typeof reply.draft?.subject === 'string' && typeof reply.draft?.body === 'string') {
-          form.querySelector('[name=subject]').value = reply.draft.subject;
-          form.querySelector('[name=message]').value = reply.draft.body;
-        }
       } catch (error) {
-        status.textContent = error.message;
+        if (currentChat === chat) status.textContent = error.message;
       } finally {
         submit.disabled = false;
       }
@@ -581,6 +638,8 @@
     }
 
     function reset() {
+      threads.clear();
+      currentChat = null;
       activeKey = '';
       activeNote = '';
       activeFile = '';
@@ -660,7 +719,7 @@
             dialog.close();
             try {
               const doc = await ResearchTrackGoogle.pick(value('googleClient'), value('pickerKey'), value('projectNumber'));
-              if (doc && safeUrl(doc.url) !== '#') form.elements.prompt.value += '\n' + doc.name + ' ' + doc.url;
+              if (doc && safeUrl(doc.url) !== '#') currentChat.prompt = form.elements.prompt.value += '\n' + doc.name + ' ' + doc.url;
             } finally { dialog.showModal(); }
           } else {
             const to = value('recipient'), subject = value('subject'), body = value('message');

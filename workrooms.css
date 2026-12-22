@@ -51,3 +51,38 @@ footer { padding-right: max(120px, 6vw); }
   .room-tabs { gap: 5px; }
   .room-tabs .btn { padding: 7px 9px; font-size: 12px; }
 }
+#research-agent {
+  width:100vw; max-width:100vw; height:100dvh; max-height:100dvh;
+  background:var(--mist); border:0; border-radius:0; margin:0;
+}
+#research-agent[open] { animation:rise .5s var(--ease); }
+#research-agent .cap { top:0; border-radius:0 0 100% 100% / 0 0 170% 170%; }
+.agent-layout { height:100%; padding:85px 6vw 4vh; }
+.chat-rail { overflow:auto; }
+#chat-list { margin-top:20px; }
+#chat-list button { overflow-wrap:anywhere; }
+.agent-layout form { min-width:0; min-height:0; grid-template-rows:minmax(0,1fr) auto; padding:0; }
+.chat-body { overflow:auto; text-align:center; padding:5px 12px; }
+.agent-star { width:50px; height:50px; margin:0 auto 10px; font-size:26px; }
+#transcript p,.agent-reply { white-space:pre-wrap; text-align:start; overflow-wrap:anywhere; line-height:1.65; }
+#transcript p { padding:14px 18px; border-radius:18px; background:var(--panel); width:fit-content; max-width:85%; }
+#transcript p:nth-child(odd) { background:var(--sage); margin-left:auto; }
+.composer { max-height:50dvh; overflow:auto; padding:18px 26px; }
+.composer summary { cursor:pointer; font-weight:600; margin:6px 0; }
+.composer .textarea { min-height:64px; }
+.composer details,.composer .btn { margin:5px 8px 5px 0; }
+.composer details:not([open]) { display:inline-block; }
+.composer details summary:hover { text-decoration:underline; }
+.composer p { margin:5px 0; }
+body:has(dialog[open]) { overflow:hidden; }
+@media(max-width:760px) {
+  .agent-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); padding:70px 4vw 14px; gap:12px; }
+  .chat-rail,#chat-list { display:flex; align-items:center; gap:6px; flex-direction:row; white-space:nowrap; }
+  .chat-rail { padding:8px 12px; }
+  #chat-list { margin:0; }
+  .composer { padding:12px 20px; }
+  #agent-launch { font-size:0; padding:14px; gap:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+}

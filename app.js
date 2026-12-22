@@ -87,7 +87,10 @@
   }
   function navigate(next){
     if(view==='workroom' && next!=='workroom' && !workrooms.leaveNote())return;
+    if(next==='settings')preference='profile';
     view=next;query='';filter='all';country='all';discipline='all';programType='all';render();
+    window.scrollTo(0,0);
+    $(view==='overview'?'.progress-core':'#content').focus({preventScroll:true});
   }
   const workrooms=window.ResearchTrackWorkrooms.create({
     esc,uid,niceDate,safeUrl,notify,pageHead,download,render,navigate,
@@ -100,12 +103,110 @@
   function deadlineSquare(day){const d=new Date(`${day}T12:00:00Z`);return `<div class="date-square"><b>${d.getUTCDate()}</b><span>${d.toLocaleString('en-US',{month:'short',timeZone:'UTC'})}</span></div>`;}
   function daysLabel(d){const n=daysUntil(d);return n===null?'TBA':n<0?'Closed':n===0?'Today':`${n} days left`;}
   function prioritySort(x){return ({'Very high':0,'High':1,'Medium':2,'Conditional':3})[x]??4;}
+  const sections = [
+    ['calendar','Calendar','M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2'],
+    ['tasks','Tasks','M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4'],
+    ['applications','Applications','M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h6'],
+    ['rooms','WorkRooms','M2 6h8l2 3h10v11H2zM3 6V4h7l2 2h8v3']
+  ];
+  const applicationLinks = [['applications','Applications'],['opportunities','Discover'],['advisor','Fit Advisor'],['updates','Source updates'],['contacts','Contacts']];
+  const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const userIcon = icon('M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 6 0 0 1 16 0v2');
+  const spark = icon('M10 3Q10 13 1 13Q10 13 10 22Q10 13 19 13Q10 13 10 3ZM19 1v6m-3-3h6');
+  function links(items,showCount=false) {
+    return items.map(([key,name])=>{
+      const badge = showCount && key==='updates' ? ' <b id="update-count"></b>' : '';
+      return `<button data-go="${key}" ${key===view?'aria-current="page"':''}>${name}${badge}</button>`;
+    }).join('');
+  }
+
+  function buildOrbit() {
+    // A single curved segment mirrored across the two axes of the drawing.
+    const segment = 'M46 199 Q39 196 42 188 A228 228 0 0 1 188 42 Q196 39 199 46 L224 112 Q227 121 218 124 A140 140 0 0 0 124 218 Q121 227 112 224 Z';
+    $('#orbit').innerHTML = `<div class="wheel">
+      <div class="guides"></div>
+      ${sections.map(([key,name,path],i)=>`
+        <button class="sector s${i}" data-view="${key}" aria-label="${name}">
+          <svg class="arc" viewBox="0 0 540 540" aria-hidden="true"><path d="${segment}"/></svg>
+          <span class="medal">${icon(path)}<small>${i+1}</small></span>
+          <span class="leader"><strong>${name}</strong><span id="detail-${key}"></span></span>
+        </button>`).join('')}
+      <button class="progress-core" data-go="progress">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="progress-line" cx="50" cy="50" r="46" pathLength="100"/></svg>
+        <span>Status &amp; progress</span><strong id="percent"></strong><span id="submitted"></span>
+      </button>
+      <button class="pole north" data-view="settings" aria-label="Profile and settings">${userIcon}<span>Settings</span></button>
+      <button class="pole south" data-room-action="agent">${spark}<span>AI Agent</span></button>
+      <nav class="satellites" aria-label="Application tools">${links(applicationLinks.slice(1,4),true)}</nav>
+    </div>`;
+    $('#today').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    $('#agent-launch').innerHTML = spark + ' AI Agent';
+  }
+
+  function updateOrbit() {
+    const home = view === 'overview';
+    const applications = applicationLinks.some(([key])=>key===view);
+    const section = applications ? 'applications' : view === 'workroom' ? 'rooms' : view;
+    $('.north span').textContent = state.profile?.name?.trim() || 'Settings';
+    const total = state.applications.length;
+    const count = state.applications.filter(a=>['Applied','Interview','Offer','Accepted','Rejected'].includes(a.status)).length;
+    const percent = total ? Math.round(count/total*100) : 0;
+    $('#percent').textContent = percent + '%';
+    $('#submitted').textContent = count + ' of ' + total + ' submitted';
+    $('#progress-line').style.strokeDasharray = percent + ' 100';
+    const pending = state.tasks.filter(t=>!t.done).length;
+    const deadlines = state.applications.filter(a=>{const d=daysUntil(displayDeadline(a));return d!==null && d>=0 && d<=30;}).length;
+    $('#detail-calendar').textContent = deadlines + ' due in 30 days';
+    $('#detail-tasks').textContent = pending + ' open';
+    $('#detail-applications').textContent = total + ' tracked';
+    $('#detail-rooms').textContent = (state.rooms?.length || 0) + ' spaces';
+    const orbit = $('#orbit');
+    if (!home && orbit.contains(document.activeElement)) document.activeElement.blur();
+    orbit.inert = !home;
+    orbit.setAttribute('aria-hidden',String(!home));
+    document.body.dataset.screen = view;
+    orbit.dataset.section = section;
+    $('#corner').hidden = home || view==='settings';
+    const number = sections.findIndex(([key])=>key===section)+1;
+    $('#corner').innerHTML = icon('M20 12H4m7-7-7 7 7 7') + (number ? '<b>' + number + '</b>' : '');
+    const nav = $('#section-links');
+    const sub = applications ? applicationLinks : section==='rooms' ? [['rooms','WorkRooms'],['contacts','Contacts']] : [];
+    nav.innerHTML = home ? '' : links(sub) + (view==='settings' ? '' : `<button class="profile-link" data-go="settings">${userIcon} Settings</button>`);
+    const updates = state.notifications.filter(n=>!n.seen).length;
+    $('#update-count').textContent = updates;
+    $('#update-count').hidden = !updates;
+  }
+
+  function settingsScreen() {
+    const tabs = [['profile','User info'],['data','Workspace data'],['feed','Source feed']];
+    const profile = state.profile || {};
+    const form = `<form id="profile-form" class="stack">
+      <h2>User info</h2><p>${accountMode ? 'Signed in as ' + esc(document.documentElement.dataset.user) : 'Local browser workspace'}</p>
+      ${[['name','Display name'],['institution','Institution'],['field','Research interests']].map(([key,title])=>
+        `<label class="form-field">${title}<input class="input" name="${key}" maxlength="150" dir="auto" value="${esc(profile[key])}"></label>`).join('')}
+      <button class="btn btn-accent">Save profile</button></form>
+      ${accountMode?'<form method="post" action="/logout"><button class="btn">Sign out</button></form>':''}`;
+    return `<div class="preferences"><nav aria-label="Settings">${tabs.map(([id,title])=>
+      `<button data-pref="${id}" aria-pressed="${preference===id}">${title}</button>`).join('')}</nav>
+      <section class="pref-page" data-tab="${preference}">${preference==='profile'?form:renderSettings()}</section>
+      <button class="cap" data-go="overview" aria-label="Back to home">Settings ⌄</button></div>`;
+  }
+  let preference = 'profile';
+  document.addEventListener('submit', event=>{
+    if(event.target.id!=='profile-form')return;
+    event.preventDefault();
+    if(commitWorkspace({profile:Object.fromEntries(new FormData(event.target))})) {
+      updateOrbit();
+      notify('Profile saved');
+    }
+  });
+  buildOrbit();
   function render(){
     document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view||(view==='workroom'&&el.dataset.view==='rooms')));
-    $('#crumb').textContent=({overview:'Overview',opportunities:'Discover',applications:'Applications',contacts:'Contacts',rooms:'WorkRooms',workroom:'Workspace',tasks:'Tasks',calendar:'Calendar',updates:'Source updates',advisor:'Fit Advisor',settings:'Settings'})[view];
-    $('#opportunity-count').textContent=allOpportunities().length;
-    $('#update-count').textContent=(state.notifications||[]).filter(n=>!n.seen).length;
-    const fn={overview:renderOverview,opportunities:()=>workrooms.discover(renderOpportunities),rooms:workrooms.roomList,workroom:workrooms.renderRoom,applications:renderApplications,contacts:renderContacts,tasks:renderTasks,calendar:renderCalendar,updates:renderUpdates,advisor:renderAdvisor,settings:renderSettings}[view];
+    $('#crumb').textContent=({overview:'Overview',progress:'Status & progress',opportunities:'Discover',applications:'Applications',contacts:'Contacts',rooms:'WorkRooms',workroom:'Workspace',tasks:'Tasks',calendar:'Calendar',updates:'Source updates',advisor:'Fit Advisor',settings:'Settings'})[view];
+    updateOrbit();
+
+    const fn={overview:()=>'',progress:renderOverview,opportunities:()=>workrooms.discover(renderOpportunities),rooms:workrooms.roomList,workroom:workrooms.renderRoom,applications:renderApplications,contacts:renderContacts,tasks:renderTasks,calendar:renderCalendar,updates:renderUpdates,advisor:renderAdvisor,settings:settingsScreen}[view];
     $('#content').innerHTML=fn();
     workrooms.afterRender();
   }
@@ -283,7 +384,7 @@
   function exportJSON(){download('researchtrack-workspace.json',JSON.stringify({app:'ResearchTrack',exportedAt:new Date().toISOString(),workspace:state},null,2),'application/json');}
   function exportCSV(){const fields=['name','status','priority','institution','country','deadline','researchAreas','sourceUrl','applicationUrl','labsUrl','lab','supervisor','email','submittedAt','confirmation','notes'];const rows=[fields,...state.applications.map(a=>fields.map(f=>f==='deadline'?displayDeadline(a):f==='country'?displayCountry(a):f==='institution'?(findP(a.programId)?.institution||a.institution||''):a[f]||''))];download('researchtrack-applications.csv',rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv');}
   function exportICS(){const escICS=s=>String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const events=[];const add=(name,date,description)=>{if(!/^\d{4}-\d\d-\d\d$/.test(date||'')||!Number.isFinite(Date.parse(date)))return;const d=date.replace(/-/g,''),end=new Date(`${date}T12:00:00Z`);end.setUTCDate(end.getUTCDate()+1);const next=end.toISOString().slice(0,10).replace(/-/g,'');events.push(`BEGIN:VEVENT\r\nUID:${uid()}@researchtrack.local\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}\r\nDTSTART;VALUE=DATE:${d}\r\nDTEND;VALUE=DATE:${next}\r\nSUMMARY:${escICS(name)}\r\nDESCRIPTION:${escICS(description)}\r\nEND:VEVENT`);};state.applications.forEach(a=>add('Deadline: '+appName(a),displayDeadline(a),'ResearchTrack application deadline. Verify official time zone.'));state.tasks.filter(t=>!t.done).forEach(t=>add('Task: '+t.title,t.due,'ResearchTrack action item.'));state.contacts.forEach(c=>add('Follow up: '+c.name,c.nextFollowUp,'ResearchTrack contact follow-up.'));workrooms.events().forEach(e=>add(e.title,e.date,e.roomKey?workrooms.label(e.roomKey):'ResearchTrack event.'));download('researchtrack-calendar.ics','BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ResearchTrack//EN\r\nCALSCALE:GREGORIAN\r\n'+events.join('\r\n')+'\r\nEND:VCALENDAR\r\n','text/calendar');notify(`Exported ${events.length} calendar events`);}
-  async function importJSON(file){try{const x=JSON.parse(await file.text()),w=x.workspace||x;if(w?.version!==2||!Array.isArray(w.applications)||!Array.isArray(w.contacts)||!Array.isArray(w.tasks))throw Error('Unsupported format');if(!confirm('Replace your private workspace with the imported backup?'))return;w.notifications=Array.isArray(w.notifications)?w.notifications:[];w.customOpportunities=Array.isArray(w.customOpportunities)?w.customOpportunities:[];if(!commitWorkspace({rooms:[],events:[],...w}))return;workrooms.reset();render();notify('Backup imported');}catch(e){notify('Import failed: invalid ResearchTrack backup');}}
+  async function importJSON(file){try{const x=JSON.parse(await file.text()),w=x.workspace||x;if(w?.version!==2||!Array.isArray(w.applications)||!Array.isArray(w.contacts)||!Array.isArray(w.tasks))throw Error('Unsupported format');if(!confirm('Replace your private workspace with the imported backup?'))return;w.notifications=Array.isArray(w.notifications)?w.notifications:[];w.customOpportunities=Array.isArray(w.customOpportunities)?w.customOpportunities:[];if(!commitWorkspace({rooms:[],events:[],profile:{},...w}))return;workrooms.reset();render();notify('Backup imported');}catch(e){notify('Import failed: invalid ResearchTrack backup');}}
   function recordUpdates(newer){
     const notices=state.notifications||(state.notifications=[]),changed=[];
     for(const p of newer.programs){
@@ -316,7 +417,7 @@
       $('#sync-state').textContent='Feed loaded';
       $('#sync-time').textContent=`Last processed ${new Date(feed.feedUpdatedAt).toLocaleDateString()}`;
       $('#feed-pill').innerHTML='<span class="live-dot"></span> Public feed';
-      if(view!=='workroom')render();
+      if(!['workroom','settings'].includes(view))render();
       if(changed.length)notify(`${changed.length} tracked programs changed — see Source updates`);
       else if(!silent)notify('Public feed is current');
     }catch(e){$('#sync-state').textContent='Bundled feed';if(!silent)notify('Feed unavailable; previously saved public data retained.');}
@@ -333,7 +434,7 @@
           fields.tasks=state.tasks.map(task=>task.roomKey===roomKey?{...task,roomKey:''}:task);
         }
         if(commitWorkspace(fields)){closeDrawer();render();notify('Deleted');}}break;}
-      case'export':exportJSON();break;case'csv':exportCSV();break;case'import':$('#import-file').click();break;case'reset':if(confirm('Reset to the initial sample applications? This will delete all local changes.')){if(commitWorkspace({...localSeed(),rooms:[],events:[]})){workrooms.reset();render();notify('Workspace reset');}}break;
+      case'export':exportJSON();break;case'csv':exportCSV();break;case'import':$('#import-file').click();break;case'reset':if(confirm('Reset to the initial sample applications? This will delete all local changes.')){if(commitWorkspace({...localSeed(),rooms:[],events:[],profile:{}})){workrooms.reset();render();notify('Workspace reset');}}break;
       case'advisor-analyze':analyzeAdvisor();break;
       case'advisor-track':track(id);break;
       case'advisor-email':advisorEmail(id);break;
@@ -346,7 +447,10 @@
       case'refresh-feed':refreshFeed();break;case'mark-update':{const n=(state.notifications||[]).find(n=>n.id===id);if(n){n.seen=true;if(!save())return;render();}break;}case'read-all':(state.notifications||[]).forEach(n=>n.seen=true);if(!save())return;render();break;case'download-ics':exportICS();break;case'month-prev':selectedMonth.setMonth(selectedMonth.getMonth()-1);render();break;case'month-next':selectedMonth.setMonth(selectedMonth.getMonth()+1);render();break;case'month-today':selectedMonth=new Date();selectedMonth.setDate(1);render();break;
     }
   }
-  document.addEventListener('click',e=>{const nav=e.target.closest('[data-view]');if(nav){navigate(nav.dataset.view);return;}
+  document.addEventListener('click',e=>{
+    const pref=e.target.closest('[data-pref]');
+    if(pref){preference=pref.dataset.pref;render();return;}
+    const nav=e.target.closest('[data-view]');if(nav){navigate(nav.dataset.view);return;}
     const go=e.target.closest('[data-go]');if(go){navigate(go.dataset.go);return;}
     const act=e.target.closest('[data-action]');if(act){action(act);return;}
   });

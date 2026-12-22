@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#0a1020" />
+  <meta name="theme-color" content="#E4EEEA" />
   <meta name="description" content="ResearchTrack — the open-source research application workspace." />
   <title>ResearchTrack — Research applications, organized.</title>
   <link rel="stylesheet" href="styles.css" />
@@ -11,29 +11,20 @@
 </head>
 <body>
 <div id="app" class="shell">
-  <aside class="sidebar">
-    <div class="brand"><div class="brand-mark">R<span>.</span></div><div><strong>ResearchTrack</strong><small>ACADEMIC WORKSPACE</small></div></div>
-    <div class="workspace-label">WORKSPACE</div>
-    <nav aria-label="Main navigation" id="nav">
-      <button data-view="overview" class="nav-item active"><span class="nav-icon">◫</span> Overview</button>
-      <button data-view="opportunities" class="nav-item"><span class="nav-icon">◎</span> Discover <span class="nav-count" id="opportunity-count">22</span></button>
-      <button data-view="advisor" class="nav-item"><span class="nav-icon">✧</span> Fit Advisor <span class="nav-count">BETA</span></button>
-      <button data-view="updates" class="nav-item"><span class="nav-icon">◈</span> Source updates <span class="nav-count" id="update-count">0</span></button>
-      <button data-view="applications" class="nav-item"><span class="nav-icon">▤</span> Applications</button>
-      <button data-view="contacts" class="nav-item"><span class="nav-icon">♧</span> Contacts</button>
-      <button data-view="rooms" class="nav-item" aria-label="WorkRooms"><span class="nav-icon">▣</span> WorkRooms</button>
-      <button data-view="tasks" class="nav-item"><span class="nav-icon">☑</span> Tasks</button>
-      <button data-view="calendar" class="nav-item"><span class="nav-icon">▦</span> Calendar</button>
-    </nav>
-    <div class="workspace-label lower">PREFERENCES</div>
-    <nav><button data-view="settings" class="nav-item"><span class="nav-icon">⚙</span> Settings & data</button></nav>
-    <div class="side-bottom"><div class="live-dot"></div><div><strong id="sync-state">Source feed ready</strong><small id="sync-time">Public opportunities · Source-linked</small></div></div>
-    <div class="side-foot">v0.5.0 · Open source beta</div>
-  </aside>
   <div class="body-frame">
-    <header class="topbar"><div class="breadcrumbs"><span>ResearchTrack</span><span class="breadcrumb-divider">/</span><b id="crumb">Overview</b></div><div class="top-actions"><span class="sync-pill" id="feed-pill"><span class="live-dot"></span> Public feed</span><button class="btn btn-accent" id="quick-add">+ New application</button></div></header>
+    <header class="mast">
+      <button class="wordmark" data-go="overview" aria-label="ResearchTrack home"><span class="emblem" aria-hidden="true"></span>ResearchTrack</button>
+      <b id="crumb"></b>
+      <div class="mast-actions">
+        <time id="today"></time>
+        <button class="btn btn-accent" id="quick-add">＋ New application</button>
+      </div>
+    </header>
+    <div id="orbit"></div>
+    <button id="corner" data-go="overview" aria-label="Return to overview" hidden></button>
+    <nav id="section-links" aria-label="Section navigation"></nav>
     <main id="content" class="content" tabindex="-1"></main>
-    <footer>ResearchTrack <span>·</span> Your private application data stays in your browser <span>·</span> Deadlines require official verification</footer>
+    <footer><span id="sync-state">Public feed</span> · <span id="sync-time">Bundled snapshot</span><span id="feed-pill" hidden></span></footer>
   </div>
 </div>
 <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
@@ -42,25 +33,36 @@
 <input type="file" id="import-file" accept="application/json,.json" hidden />
 <button id="agent-launch" class="btn btn-accent" data-room-action="agent" aria-label="Open AI Agent"><span aria-hidden="true">✧</span> <span>AI Agent</span></button>
 <dialog id="research-agent" class="panel" aria-labelledby="agent-title">
-  <div class="panel-head"><div><h2 id="agent-title">AI Agent</h2><small class="text-muted" data-agent-context></small></div><button type="button" class="btn btn-small" data-room-action="close-agent">Close</button></div>
+  <button class="cap" type="button" data-room-action="close-agent" aria-label="Close AI Agent"><span id="agent-title">AI Agent</span> ⌃</button>
+  <div class="agent-layout">
+    <aside class="chat-rail"><h2>Chats</h2><button class="btn" id="new-chat">＋ New chat</button><nav id="chat-list"></nav></aside>
   <form class="panel-body stack" data-room-form="agent">
-    <label class="form-field">Agent webhook URL<input class="input" name="endpoint" type="url" placeholder="https://"></label>
+    <div class="chat-body">
+      <div class="agent-star" aria-hidden="true">✦</div>
+      <strong data-agent-context></strong>
+      <div id="transcript" aria-live="polite"></div>
+      <div class="agent-reply" role="status" dir="auto"></div>
+    </div>
+    <div class="composer">
+    <details id="connection"><summary>Agent connection</summary>
+    <label class="form-field">Agent webhook URL<input class="input" name="endpoint" type="url" placeholder="https://"></label></details>
     <label class="form-field">Prompt<textarea class="textarea" name="prompt" dir="auto" maxlength="12000"></textarea></label>
     <p class="medium text-muted">The webhook receives the prompt you enter. Review it before sending.</p>
     <button class="btn btn-accent" type="submit">Send prompt</button>
-    <div class="agent-reply" role="status" dir="auto"></div>
     <details><summary>Google connection settings</summary>
     <label class="form-field">OAuth web client ID<input name="googleClient" class="input"></label>
     <label class="form-field">Picker API key<input name="pickerKey" class="input"></label>
     <label class="form-field">Cloud project number<input name="projectNumber" class="input"></label></details>
     <button type="button" class="btn" data-room-action="drive">Select Drive file link</button>
-    <h3>Email draft</h3>
+    <details id="mail"><summary>Email draft</summary>
     <label class="form-field">Recipient<input class="input" name="recipient" type="email"></label>
     <label class="form-field">Subject<input class="input" name="subject" dir="auto"></label>
     <label class="form-field">Message<textarea class="textarea" name="message" dir="auto"></textarea></label>
     <button type="button" class="btn" data-room-action="email-draft">Review and open in email app</button>
-    <button type="button" class="btn" data-room-action="gmail">Review and send with Gmail</button>
+    <button type="button" class="btn" data-room-action="gmail">Review and send with Gmail</button></details>
+    </div>
   </form>
+  </div>
 </dialog>
 <script src="data/opportunities.js"></script>
 <script src="advisor.js"></script>
